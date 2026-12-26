@@ -1,10 +1,34 @@
 # SpamShield Email Classifier
 
-Login-based spam/fraud email classifier with:
-- local rule + Naive Bayes model
-- optional external AI classification (Gemini/OpenAI)
-- Gmail OAuth inbox scanner
-- demo proxy email and sample inbox data
+Classifies email as legitimate, spam or fraud. Paste a message, or connect Gmail to scan recent mail.
+
+**Stack:** Python, Flask, scikit-learn, SQLite, Gmail API, optional Gemini or OpenAI, pytest, GitHub Actions
+
+## Results
+
+Trained on the [SpamAssassin public corpus](https://spamassassin.apache.org/old/publiccorpus/): 5,655 emails after removing duplicates, with 1,131 kept back for testing.
+
+| Version | Spam caught | Real mail wrongly flagged | Precision |
+|---|---|---|---|
+| Original (12 example sentences and rules) | 56.0% | 49.9% | 30.3% |
+| Naive Bayes | 91.1% | 1.6% | 95.7% |
+| **Current app (logistic regression and rules)** | **93.4%** | **0.7%** | **98.0%** |
+
+The cut-off was chosen on training data to limit false alarms, because losing a real email is worse than seeing one spam.
+
+**Limits:** the corpus dates from 2002 to 2005, so modern spam will be harder. It has no fraud labels, so the fraud category comes from hand-written rules and its accuracy is not measured.
+
+## How it works
+
+`train.py` fits TF-IDF and logistic regression, then saves the weights to `model.json`. `classifier.py` applies them in plain Python, so the web app does not need scikit-learn. Rules then separate fraud from ordinary spam.
+
+To retrain, unpack the corpus archives into one folder and run:
+
+```bash
+pip install -r requirements.txt -r requirements-train.txt
+python train.py path/to/corpus
+python -m pytest
+```
 
 ## Run locally
 
@@ -16,10 +40,7 @@ python3 -m venv .venv
 
 Open `http://127.0.0.1:5000`.
 
-## Demo credentials
-
-- Username: `demo_user`
-- Password: `Demo@12345`
+Register an account on the first screen, then log in.
 
 ## Enable Gemini or OpenAI
 
@@ -29,7 +50,7 @@ Open `http://127.0.0.1:5000`.
    - `USE_EXTERNAL_AI=true`
    - `AI_PROVIDER=gemini` or `openai`
 
-If external API fails or key is missing, app automatically falls back to local model.
+This sends the email text to that provider. If the call fails or the key is missing, the app uses the local model.
 
 ## Connect real Gmail inbox
 
